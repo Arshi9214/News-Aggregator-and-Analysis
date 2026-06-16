@@ -1,4 +1,4 @@
-# 🚀 AI News Analyzer - Intelligent News Aggregation & Analysis
+# AI News Analyzer
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=node.js)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-**Transform how you consume news with AI-powered summaries in 11 Indian languages**
+**AI-powered news summaries in 11 Indian languages**
 
 [🌐 Live Demo](https://news-aggregator-and-analysis.vercel.app) • [📖 Documentation](#features) • [🚀 Quick Start](#installation)
 
@@ -20,7 +20,7 @@
 
 ### 🤖 AI-Powered Intelligence
 - **Smart Summarization**: Get concise summaries of lengthy articles using Groq Llama 3.3 (70B parameters)
-- **Deep Analysis**: Extract key insights, sentiment, and main topics automatically
+- **Deep Analysis**: Extract key insights and main topics automatically
 - **PDF Processing**: Upload and analyze PDF documents with AI-powered extraction
 
 ### 🌍 Multi-Language Support
@@ -40,10 +40,10 @@ Support for **11 Indian languages** with real-time translation:
 - **JWT Authentication**: Secure token-based authentication
 - **User Data Isolation**: Each user's data is completely isolated
 
-### 💾 Cross-Device Sync
-- **Cloud Storage**: SQLite database with RESTful API
-- **Bookmarks**: Save and sync your favorite articles across devices
-- **Preferences**: Personalized settings synced everywhere
+### 💾 Data Storage
+- **SQLite Database**: Fast embedded database with RESTful API
+- **Bookmarks**: Save your favorite articles and PDFs
+- **Preferences**: Personalized language and theme settings saved locally
 
 ### 🎨 Beautiful UI/UX
 - **3 Theme Modes**: Light, Dark, and Newspaper
@@ -60,6 +60,8 @@ Support for **11 Indian languages** with real-time translation:
 - **💼 Professionals**: Get daily news briefings without reading full articles
 - **🌐 Multilingual Users**: Read news in your native language
 - **📄 Researchers**: Analyze PDF documents and extract key information
+
+> **Note**: Bookmarks and preferences are stored per-device. There is no cross-device sync.
 
 ---
 
@@ -161,7 +163,7 @@ Visit `http://localhost:5173` in your browser.
 
 ### 3. Analyze Articles
 - View AI-generated summaries
-- Read key insights and sentiment analysis
+- Read key insights and main topics
 - Bookmark important articles
 - Translate to any supported language
 
@@ -204,7 +206,7 @@ Visit `http://localhost:5173` in your browser.
 - ✅ **Password Hashing**: bcrypt with salt rounds
 - ✅ **JWT Tokens**: Secure authentication with 30-day expiry
 - ✅ **SQL Injection Prevention**: Prepared statements
-- ✅ **XSS Protection**: Content sanitization
+- ✅ **Input Sanitization**: Content sanitization
 - ✅ **CORS Policy**: Whitelist-based origin control
 - ✅ **Security Questions**: Password recovery without email
 - ✅ **Strong Password Policy**: Enforced complexity requirements
@@ -237,7 +239,7 @@ npm run build
 # Deploy to Vercel via GitHub integration
 ```
 
-### Backend (Render/Railway/Heroku)
+### Backend (Render/Railway)
 ```bash
 cd server
 npm start
@@ -247,18 +249,6 @@ npm start
 **Live URLs:**
 - Frontend: https://news-aggregator-and-analysis.vercel.app
 - Backend: Your Render/Railway deployment URL
-
----
-
-## 📈 Performance
-
-| Metric | Target | Actual |
-|--------|--------|--------|
-| Page Load | < 2s | 1.8s ⚡ |
-| API Response | < 200ms | 150ms ⚡ |
-| Database Query | < 50ms | 35ms ⚡ |
-| AI Analysis | 2-5s | 3.2s ⚡ |
-| Concurrent Users | 100+ | 150+ ⚡ |
 
 ---
 
