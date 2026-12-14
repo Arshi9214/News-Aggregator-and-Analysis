@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { NewsAggregator } from './components/NewsAggregator';
 import { PDFProcessor } from './components/PDFProcessor';
 import { AnalysisViewer } from './components/AnalysisViewer';
@@ -62,19 +62,20 @@ export interface ProcessedPDF {
 }
 
 export type ViewMode = 'dashboard' | 'news' | 'pdf' | 'analysis';
-export type ThemeMode = 'light' | 'dark' | 'newspaper';
+export type ThemeMode = 'light' | 'dark' | 'stealth' | 'newspaper';
 
 function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [showLanding, setShowLanding] = useState(true);
+  const [showLanding, setShowLanding] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
   const [language, setLanguage] = useState<Language>('en');
   const [selectedTopics, setSelectedTopics] = useState<Topic[]>(['all']);
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [processedPDFs, setProcessedPDFs] = useState<ProcessedPDF[]>([]);
   const [selectedItem, setSelectedItem] = useState<NewsArticle | ProcessedPDF | null>(null);
-  const [themeMode, setThemeMode] = useState<ThemeMode>('light');
+  const [themeMode, setThemeMode] = useState<ThemeMode>('stealth');
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState<Set<string>>(new Set());
 
   // Check for existing user on app start
   useEffect(() => {
@@ -132,7 +133,7 @@ function App() {
   useEffect(() => {
     const translateContent = async () => {
       if (language === 'en' || articles.length === 0) return;
-      
+
       setIsTranslating(true);
       try {
         await translateArticles(articles, language);
@@ -145,12 +146,11 @@ function App() {
         setIsTranslating(false);
       }
     };
-    
+
     translateContent();
   }, [language]);
 
   const toggleBookmark = async (articleId: string) => {
-    // Update local state immediately for better UX
     setArticles(prev =>
       prev.map(article =>
         article.id === articleId
@@ -158,13 +158,11 @@ function App() {
           : article
       )
     );
-    
-    // Save to database
+
     try {
       await dbToggleBookmark(articleId);
     } catch (error) {
       console.error('Failed to save bookmark to database:', error);
-      // Revert local state on error
       setArticles(prev =>
         prev.map(article =>
           article.id === articleId
@@ -184,10 +182,9 @@ function App() {
           : pdf
       )
     );
-    
+
     try {
       await DatabaseService.togglePDFBookmark(pdfId);
-      // Reload PDFs to get updated data
       const pdfs = await DatabaseService.getPDFs();
       setProcessedPDFs(pdfs);
     } catch (error) {
@@ -204,28 +201,19 @@ function App() {
   };
 
   const addArticles = async (newArticles: NewsArticle[] | ((prev: NewsArticle[]) => NewsArticle[])) => {
-    console.log('📥 addArticles called with:', typeof newArticles === 'function' ? 'function' : `${newArticles.length} articles`);
-    
-    if (typeof newArticles === 'function') {
-      setArticles(prev => {
-        const updated = newArticles(prev);
-        console.log('✅ Function update: prev had', prev.length, 'now has', updated.length);
-        return updated;
-      });
-    } else {
-      console.log('✅ Setting articles to:', newArticles.length);
-      setArticles(newArticles);
-    }
+    setArticles(prev => {
+      if (typeof newArticles === 'function') {
+        return newArticles(prev);
+      }
+      return newArticles;
+    });
   };
 
   const addProcessedPDF = async (pdf: ProcessedPDF) => {
     setProcessedPDFs(prev => [pdf, ...prev]);
-    
-    // Save to database
+
     try {
       await DatabaseService.savePDF(pdf);
-      console.log('💾 PDF saved to database');
-      // Reload PDFs to ensure sync
       const pdfs = await DatabaseService.getPDFs();
       setProcessedPDFs(pdfs);
     } catch (error) {
@@ -236,8 +224,7 @@ function App() {
 
   const deletePDF = async (pdfId: string) => {
     setProcessedPDFs(prev => prev.filter(pdf => pdf.id !== pdfId));
-    
-    // Delete from database
+
     try {
       await DatabaseService.deletePDF(pdfId);
       toast.success('PDF deleted successfully!');
@@ -255,7 +242,6 @@ function App() {
   const handleNavigate = (section: 'dashboard' | 'news' | 'pdf' | 'bookmarks') => {
     if (section === 'bookmarks') {
       setViewMode('dashboard');
-      // Could add a bookmarks filter here
     } else {
       setViewMode(section);
     }
@@ -294,7 +280,7 @@ function App() {
   if (!currentUser) {
     return (
       <>
-        <UserAuth 
+        <UserAuth
           language={language}
           onUserLogin={handleUserLogin}
           themeMode={themeMode}
@@ -305,16 +291,16 @@ function App() {
   }
 
   return (
-    <div className={themeMode === 'dark' ? 'dark' : themeMode === 'newspaper' ? 'newspaper' : ''}>
+    <div className={`min-h-screen transition-colors ${themeMode === 'dark' ? 'dark' : themeMode === 'newspaper' ? 'newspaper' : ''}`}>
       {/* Onboarding for first-time users */}
-      <Onboarding 
+      <Onboarding
         language={language}
         onComplete={() => console.log('Onboarding completed')}
         themeMode={themeMode}
       />
 
       {/* Mobile Menu */}
-      <MobileMenu 
+      <MobileMenu
         language={language}
         darkMode={themeMode === 'dark'}
         onToggleDarkMode={() => setThemeMode(themeMode === 'dark' ? 'light' : 'dark')}
@@ -326,11 +312,7 @@ function App() {
         onLogout={handleLogout}
       />
 
-      <div className={`min-h-screen transition-colors ${
-        themeMode === 'newspaper' 
-          ? 'bg-[#f4e8d0]' 
-          : 'bg-gray-50 dark:bg-gray-900'
-      }`}>
+      <div className={`min-h-screen transition-colors ${themeMode === 'newspaper' ? 'bg-[#f4e8d0]' : 'bg-gray-50 dark:bg-gray-900'}`}>
         <Header
           language={language}
           setLanguage={setLanguage}
@@ -341,7 +323,7 @@ function App() {
           currentUser={currentUser}
           onLogout={handleLogout}
         />
-        
+
         <div className="flex">
           <Sidebar
             viewMode={viewMode}
@@ -351,7 +333,7 @@ function App() {
             language={language}
             themeMode={themeMode}
           />
-          
+
           <main className="flex-1 p-4 sm:p-6 w-full min-w-0">
             {viewMode === 'dashboard' && (
               <Dashboard
@@ -364,7 +346,7 @@ function App() {
                 themeMode={themeMode}
               />
             )}
-            
+
             {viewMode === 'news' && (
               <NewsAggregator
                 language={language}
@@ -375,9 +357,11 @@ function App() {
                 onToggleBookmark={toggleBookmark}
                 onViewAnalysis={viewAnalysis}
                 themeMode={themeMode}
+                isAnalyzing={isAnalyzing}
+                setIsAnalyzing={setIsAnalyzing}
               />
             )}
-            
+
             {viewMode === 'pdf' && (
               <PDFProcessor
                 language={language}
@@ -390,7 +374,7 @@ function App() {
                 themeMode={themeMode}
               />
             )}
-            
+
             {viewMode === 'analysis' && selectedItem && (
               <AnalysisViewer
                 item={selectedItem}

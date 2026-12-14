@@ -1,16 +1,16 @@
-import { Language } from '../App';
+﻿import { Language } from '../App';
 
 const translateText = async (text: string, targetLang: string): Promise<string> => {
   if (!text) return text;
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
     const res = await fetch(url);
-    
+
     if (!res.ok) {
       console.warn('Translation API returned error:', res.status);
       return text;
     }
-    
+
     const data = await res.json();
     return data[0].map((item: any) => item[0]).join('');
   } catch (error) {
@@ -29,13 +29,13 @@ const chunk = <T,>(arr: T[], size: number): T[][] => {
 
 export const translateNewsContent = async (title: string, content: string, targetLang: Language) => {
   if (targetLang === 'en') return { title, content };
-  
+
   try {
     const [translatedTitle, translatedContent] = await Promise.all([
       translateText(title, targetLang),
-      translateText(content.substring(0, 1000), targetLang) // Limit to 1000 chars for speed
+      translateText(content.substring(0, 1000), targetLang)
     ]);
-    
+
     if (translatedTitle && translatedTitle !== title) {
       return { title: translatedTitle, content: translatedContent };
     }
@@ -49,7 +49,7 @@ export const translateArticles = async (articles: any[], targetLang: Language) =
   if (targetLang === 'en') return articles;
 
   const batches = chunk(articles, 10);
-  
+
   for (const batch of batches) {
     await Promise.all(batch.map(async (article) => {
       if (!article.translations?.[targetLang]) {
@@ -61,7 +61,7 @@ export const translateArticles = async (articles: any[], targetLang: Language) =
       }
     }));
   }
-  
+
   return articles;
 };
 
@@ -69,7 +69,7 @@ export const translatePDFs = async (pdfs: any[], targetLang: Language) => {
   if (targetLang === 'en') return pdfs;
 
   const batches = chunk(pdfs, 10);
-  
+
   for (const batch of batches) {
     await Promise.all(batch.map(async (pdf) => {
       if (!pdf.translations?.[targetLang]) {
@@ -81,7 +81,7 @@ export const translatePDFs = async (pdfs: any[], targetLang: Language) => {
       }
     }));
   }
-  
+
   return pdfs;
 };
 

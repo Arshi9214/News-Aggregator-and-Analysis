@@ -1,10 +1,10 @@
-import { Language } from '../App';
+﻿import { Language } from '../App';
 import { scrapeArticleContent } from './webScraper';
 
 /**
  * Groq API Integration for Fast AI Summaries
  * Model: llama-3.3-70b-versatile (fast and cost-effective)
- * 
+ *
  * SETUP: Get free API key from https://console.groq.com
  */
 
@@ -30,12 +30,12 @@ interface GroqSummaryResult {
 async function waitForRateLimit(): Promise<void> {
   const now = Date.now();
   const timeSinceLastRequest = now - lastRequestTime;
-  
+
   if (timeSinceLastRequest < RATE_LIMIT_DELAY) {
     const waitTime = RATE_LIMIT_DELAY - timeSinceLastRequest;
     await new Promise(resolve => setTimeout(resolve, waitTime));
   }
-  
+
   lastRequestTime = Date.now();
 }
 
@@ -73,11 +73,11 @@ export async function generateLightweightSummary(
   try {
     // Try to get full article content if URL is provided
     let fullContent = content || description || '';
-    
+
     if (articleUrl && articleUrl.startsWith('http')) {
       console.log('🌐 Fetching full article content...');
       const scrapedResult = await scrapeArticleContent(articleUrl);
-      
+
       if (scrapedResult.success && scrapedResult.content && scrapedResult.content.length > fullContent.length) {
         fullContent = scrapedResult.content;
         console.log(`✅ Using scraped content (${fullContent.length} chars) instead of RSS (${content?.length || 0} chars)`);
@@ -99,7 +99,7 @@ export async function generateLightweightSummary(
     const prompt = createSummaryPrompt(title, fullContent, description, languagePrompt);
 
     const response = await fetchWithKeyRotation(prompt, languagePrompt);
-    
+
     return parseGroqResponse(response);
   } catch (error) {
     console.error('Groq API error:', error);
@@ -111,10 +111,10 @@ export async function generateLightweightSummary(
  * Fetch from Groq with automatic key rotation on rate limit
  */
 async function fetchWithKeyRotation(prompt: string, languagePrompt: string): Promise<string> {
-  const validKeys = GROQ_API_KEYS.filter(key => 
+  const validKeys = GROQ_API_KEYS.filter(key =>
     key && key !== 'YOUR_GROQ_API_KEY_1_HERE' && key !== 'YOUR_GROQ_API_KEY_2_HERE' && key !== 'YOUR_GROQ_API_KEY_3_HERE'
   );
-  
+
   if (validKeys.length === 0) {
     throw new Error('No valid Groq API keys configured');
   }
@@ -122,16 +122,16 @@ async function fetchWithKeyRotation(prompt: string, languagePrompt: string): Pro
   for (let attempt = 0; attempt < validKeys.length; attempt++) {
     try {
       const apiKey = getCurrentApiKey();
-      
+
       // Skip invalid keys
       if (!apiKey || apiKey.startsWith('YOUR_GROQ')) {
         rotateApiKey();
         continue;
       }
-      
+
       const keyPreview = `...${apiKey.slice(-4)}`;
       console.log(`🤖 Using GROQ API Key ${currentKeyIndex + 1}/3 (${keyPreview})`);
-      
+
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -212,7 +212,7 @@ function createSummaryPrompt(
   languagePrompt: string
 ): string {
   const text = content && content.length > 500 ? content : (description || content);
-  
+
   return `${languagePrompt}
 
 Analyze this news article. Extract ONLY facts from the content.
@@ -243,37 +243,36 @@ function parseGroqResponse(response: string): GroqSummaryResult {
       .replace(/[\x00-\x1F\x7F-\x9F]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    
+
     // Auto-complete truncated JSON
-    // Count quotes to close unterminated strings
     const quoteCount = (cleaned.match(/"/g) || []).length;
     if (quoteCount % 2 !== 0) {
       cleaned += '"';
     }
-    
+
     // Close unterminated arrays
     const openBrackets = (cleaned.match(/\[/g) || []).length;
     const closeBrackets = (cleaned.match(/\]/g) || []).length;
     if (openBrackets > closeBrackets) {
       cleaned += ']'.repeat(openBrackets - closeBrackets);
     }
-    
+
     // Close unterminated objects
     const openBraces = (cleaned.match(/\{/g) || []).length;
     const closeBraces = (cleaned.match(/\}/g) || []).length;
     if (openBraces > closeBraces) {
       cleaned += '}'.repeat(openBraces - closeBraces);
     }
-    
+
     // Remove trailing commas
     cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
-    
+
     // Try to parse
     const parsed = JSON.parse(cleaned);
     if (parsed.summary && parsed.keyTakeaways) {
       return {
         summary: (parsed.summary || '').trim(),
-        keyTakeaways: Array.isArray(parsed.keyTakeaways) 
+        keyTakeaways: Array.isArray(parsed.keyTakeaways)
           ? parsed.keyTakeaways.slice(0, 3).filter((t: string) => t && t.trim())
           : [],
         source: 'groq'
@@ -285,12 +284,12 @@ function parseGroqResponse(response: string): GroqSummaryResult {
 
   // Fallback parsing - extract text content
   const lines = response.split('\n').filter(line => line.trim());
-  
+
   // Find summary (longest non-bullet line)
   const summaryLine = lines
     .filter(line => !line.startsWith('-') && !line.startsWith('•') && line.length > 20)
     .sort((a, b) => b.length - a.length)[0] || '';
-  
+
   // Find takeaways (bullet points)
   const takeaways = lines
     .filter(line => line.startsWith('-') || line.startsWith('•'))
@@ -314,7 +313,7 @@ function createFallbackSummary(
   language: Language
 ): GroqSummaryResult {
   const text = description || content;
-  
+
   // Extract first 3-4 sentences as summary
   const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
   const summary = sentences.slice(0, 4).join(' ');
@@ -369,7 +368,7 @@ function getTranslation(text: string, language: Language): string {
       hi: 'क्षेत्र में प्रमुख विकास',
       ta: 'துறையில் முக்கிய வளர்ச்சி',
       bn: 'সেক্টরে প্রধান উন্নয়ন',
-      te: 'రంగంలో కీలక అభివృద్ధి',
+      te: 'రంగంలో కీలక ಅಭಿವೃದ್ಧి',
       mr: 'क्षेत्रात प्रमुख विकास',
       gu: 'ક્ષેત્રમાં મુખ્ય વિકાસ',
       kn: 'ವಲಯದಲ್ಲಿ ಪ್ರಮುಖ ಅಭಿವೃದ್ಧಿ',
@@ -393,6 +392,6 @@ export function getRateLimitStatus(): {
   const timeSinceLastRequest = now - lastRequestTime;
   const isWaiting = timeSinceLastRequest < RATE_LIMIT_DELAY;
   const remainingTime = isWaiting ? RATE_LIMIT_DELAY - timeSinceLastRequest : 0;
-  
+
   return { isWaiting, remainingTime };
 }

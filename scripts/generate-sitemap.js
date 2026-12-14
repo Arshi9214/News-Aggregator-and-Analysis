@@ -1,12 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-const SITE_URL = process.env.VITE_SITE_URL || 'https://news-aggregator-and-analysis.vercel.app';
+const SITE_URL = process.env.VITE_SITE_URL || 'https://ninjanews.example.com';
 
 const pages = [
   { url: '/', priority: '1.0', changefreq: 'daily' },
   { url: '/news', priority: '0.9', changefreq: 'hourly' },
-  { url: '/pdf', priority: '0.8', changefreq: 'weekly' },
   { url: '/dashboard', priority: '0.8', changefreq: 'daily' }
 ];
 

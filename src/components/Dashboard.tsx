@@ -1,395 +1,94 @@
-import { BookMarked, FileText, TrendingUp, Calendar } from 'lucide-react';
-import { NewsArticle, ProcessedPDF, Language, ThemeMode } from '../App';
-import { NewsCard } from './NewsCard';
-import { useState, useEffect } from 'react';
-import { DatabaseViewer } from './DatabaseViewer';
-import { UserManager } from '../utils/userManager';
+﻿import { BookMarked, TrendingUp, Calendar, FileText } from 'lucide-react';
+import { NewsArticle, ProcessedPDF, ThemeMode } from '../App';
 
 interface DashboardProps {
   articles: NewsArticle[];
   processedPDFs: ProcessedPDF[];
-  language: Language;
-  onViewAnalysis: (item: NewsArticle | ProcessedPDF) => void;
+  language: string;
+  onViewAnalysis: (article: NewsArticle) => void;
   onToggleBookmark: (id: string) => void;
   onTogglePDFBookmark: (id: string) => void;
   themeMode?: ThemeMode;
 }
 
-const TRANSLATIONS = {
-  en: {
-    title: 'Dashboard Overview',
-    bookmarked: 'Bookmarked Articles',
-    recent: 'Recent Analysis',
-    stats: 'Your Statistics',
-    totalArticles: 'Total Articles',
-    totalPDFs: 'PDFs Processed',
-    bookmarks: 'Bookmarks',
-    thisWeek: 'This Week',
-    noBookmarks: 'No bookmarked articles yet',
-    noRecent: 'No recent activity',
-    viewAll: 'View All'
-  },
-  hi: {
-    title: 'डैशबोर्ड अवलोकन',
-    bookmarked: 'बुकमार्क किए गए लेख',
-    recent: 'हाल का विश्लेषण',
-    stats: 'आपके आंकड़े',
-    totalArticles: 'कुल लेख',
-    totalPDFs: 'प्रोसेस किए गए पीडीएफ',
-    bookmarks: 'बुकमार्क',
-    thisWeek: 'इस सप्ताह',
-    noBookmarks: 'अभी तक कोई बुकमार्क लेख नहीं',
-    noRecent: 'कोई हालिया गतिविधि नहीं',
-    viewAll: 'सभी देखें'
-  },
-  ta: {
-    title: 'டாஷ்போர்டு கண்ணோட்டம்',
-    bookmarked: 'புத்தகக்குறி செய்யப்பட்ட கட்டுரைகள்',
-    recent: 'சமீபத்திய பகுப்பாய்வு',
-    stats: 'உங்கள் புள்ளிவிவரங்கள்',
-    totalArticles: 'மொத்த கட்டுரைகள்',
-    totalPDFs: 'செயலாக்கப்பட்ட PDF கள்',
-    bookmarks: 'புத்தகக்குறிகள்',
-    thisWeek: 'இந்த வாரம்',
-    noBookmarks: 'இன்னும் புத்தகக்குறி செய்யப்பட்ட கட்டுரைகள் இல்லை',
-    noRecent: 'சமீபத்திய செயல்பாடு இல்லை',
-    viewAll: 'அனைத்தையும் காண்க'
-  },
-  bn: {
-    title: 'ড্যাশবোর্ড ওভারভিউ',
-    bookmarked: 'বুকমার্ক করা নিবন্ধ',
-    recent: 'সাম্প্রতিক বিশ্লেষণ',
-    stats: 'আপনার পরিসংখ্যান',
-    totalArticles: 'মোট নিবন্ধ',
-    totalPDFs: 'প্রসেসড পিডিএফ',
-    bookmarks: 'বুকমার্ক',
-    thisWeek: 'এই সপ্তাহে',
-    noBookmarks: 'এখনও কোনো বুকমার্ক নিবন্ধ নেই',
-    noRecent: 'কোন সাম্প্রতিক কার্যকলাপ নেই',
-    viewAll: 'সব দেখুন'
-  },
-  te: {
-    title: 'డాష్‌బోర్డ్ అవలోకనం',
-    bookmarked: 'బుక్‌మార్క్ చేసిన కథనాలు',
-    recent: 'ఇటీవలి విశ్లేషణ',
-    stats: 'మీ గణాంకాలు',
-    totalArticles: 'మొత్తం కథనాలు',
-    totalPDFs: 'ప్రాసెస్ చేసిన PDFలు',
-    bookmarks: 'బుక్‌మార్క్‌లు',
-    thisWeek: 'ఈ వారం',
-    noBookmarks: 'ఇంకా బుక్‌మార్క్ చేసిన కథనాలు లేవు',
-    noRecent: 'ఇటీవలి కార్యకలాపాలు లేవు',
-    viewAll: 'అన్నీ చూడండి'
-  },
-  mr: {
-    title: 'डॅशबोर्ड आढावा',
-    bookmarked: 'बुकमार्क केलेले लेख',
-    recent: 'अलीकडील विश्लेषण',
-    stats: 'तुमची आकडेवारी',
-    totalArticles: 'एकूण लेख',
-    totalPDFs: 'प्रक्रिया केलेले PDF',
-    bookmarks: 'बुकमार्क',
-    thisWeek: 'या आठवड्यात',
-    noBookmarks: 'अद्याप कोणतेही बुकमार्क लेख नाहीत',
-    noRecent: 'कोणतीही अलीकडील क्रियाकलाप नाही',
-    viewAll: 'सर्व पहा'
-  },
-  gu: {
-    title: 'ડેશબોર્ડ વિહંગાવલોકન',
-    bookmarked: 'બુકમાર્ક કરેલા લેખો',
-    recent: 'તાજેતરનું વિશ્લેષણ',
-    stats: 'તમારા આંકડા',
-    totalArticles: 'કુલ લેખો',
-    totalPDFs: 'પ્રોસેસ થયેલ PDF',
-    bookmarks: 'બુકમાર્ક્સ',
-    thisWeek: 'આ અઠવાડિયે',
-    noBookmarks: 'હજુ સુધી કોઈ બુકમાર્ક લેખો નથી',
-    noRecent: 'કોઈ તાજેતરની પ્રવૃત્તિ નથી',
-    viewAll: 'બધું જુઓ'
-  },
-  kn: {
-    title: 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಅವಲೋಕನ',
-    bookmarked: 'ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿದ ಲೇಖನಗಳು',
-    recent: 'ಇತ್ತೀಚಿನ ವಿಶ್ಲೇಷಣೆ',
-    stats: 'ನಿಮ್ಮ ಅಂಕಿಅಂಶಗಳು',
-    totalArticles: 'ಒಟ್ಟು ಲೇಖನಗಳು',
-    totalPDFs: 'ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಿದ PDF ಗಳು',
-    bookmarks: 'ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು',
-    thisWeek: 'ಈ ವಾರ',
-    noBookmarks: 'ಇನ್ನೂ ಯಾವುದೇ ಬುಕ್‌ಮಾರ್ಕ್ ಲೇಖನಗಳಿಲ್ಲ',
-    noRecent: 'ಇತ್ತೀಚಿನ ಚಟುವಟಿಕೆ ಇಲ್ಲ',
-    viewAll: 'ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ'
-  },
-  ml: {
-    title: 'ഡാഷ്‌ബോർഡ് അവലോകനം',
-    bookmarked: 'ബുക്ക്മാർക്ക് ചെയ്ത ലേഖനങ്ങൾ',
-    recent: 'സമീപകാല വിശകലനം',
-    stats: 'നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കുകൾ',
-    totalArticles: 'മൊത്തം ലേഖനങ്ങൾ',
-    totalPDFs: 'പ്രോസസ് ചെയ്ത PDF കൾ',
-    bookmarks: 'ബുക്ക്മാർക്കുകൾ',
-    thisWeek: 'ഈ ആഴ്ച',
-    noBookmarks: 'ഇതുവരെ ബുക്ക്മാർക്ക് ചെയ്ത ലേഖനങ്ങളൊന്നുമില്ല',
-    noRecent: 'സമീപകാല പ്രവർത്തനമൊന്നുമില്ല',
-    viewAll: 'എല്ലാം കാണുക'
-  },
-  pa: {
-    title: 'ਡੈਸ਼ਬੋਰਡ ਸੰਖੇਪ',
-    bookmarked: 'ਬੁੱਕਮਾਰਕ ਕੀਤੇ ਲੇਖ',
-    recent: 'ਤਾਜ਼ਾ ਵਿਸ਼ਲੇਸ਼ਣ',
-    stats: 'ਤੁਹਾਡੇ ਅੰਕੜੇ',
-    totalArticles: 'ਕੁੱਲ ਲੇਖ',
-    totalPDFs: 'ਪ੍ਰੋਸੈਸ ਕੀਤੇ PDF',
-    bookmarks: 'ਬੁੱਕਮਾਰਕ',
-    thisWeek: 'ਇਸ ਹਫ਼ਤੇ',
-    noBookmarks: 'ਅਜੇ ਤੱਕ ਕੋਈ ਬੁੱਕਮਾਰਕ ਲੇਖ ਨਹੀਂ',
-    noRecent: 'ਕੋਈ ਤਾਜ਼ਾ ਗਤੀਵਿਧੀ ਨਹੀਂ',
-    viewAll: 'ਸਾਰੇ ਵੇਖੋ'
-  },
-  ur: {
-    title: 'ڈیش بورڈ کا جائزہ',
-    bookmarked: 'بک مارک شدہ مضامین',
-    recent: 'حالیہ تجزیہ',
-    stats: 'آپ کے اعداد و شمار',
-    totalArticles: 'کل مضامین',
-    totalPDFs: 'پروسیس شدہ PDF',
-    bookmarks: 'بک مارکس',
-    thisWeek: 'اس ہفتے',
-    noBookmarks: 'ابھی تک کوئی بک مارک مضمون نہیں',
-    noRecent: 'کوئی حالیہ سرگرمی نہیں',
-    viewAll: 'سب دیکھیں'
-  }
-};
+export function Dashboard({ articles, processedPDFs, language, onViewAnalysis, onToggleBookmark, onTogglePDFBookmark, themeMode }: DashboardProps) {
+  const isStealth = themeMode === 'stealth';
+  const isDark = themeMode === 'dark';
+  const cardBg = isStealth ? 'bg-[#0a0a0a] border-gray-800' : isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200';
+  const textMuted = isStealth || isDark ? 'text-gray-400' : 'text-gray-500';
+  const textMain = isStealth || isDark ? 'text-white' : 'text-gray-900';
 
-export function Dashboard({
-  articles,
-  processedPDFs,
-  language,
-  onViewAnalysis,
-  onToggleBookmark,
-  onTogglePDFBookmark,
-  themeMode
-}: DashboardProps) {
-  const [refreshKey, setRefreshKey] = useState(0);
-  const t = TRANSLATIONS[language];
   const bookmarkedArticles = articles.filter(a => a.bookmarked);
   const bookmarkedPDFs = processedPDFs.filter(p => p.bookmarked);
-  const recentItems = [...articles.slice(0, 3), ...processedPDFs.slice(0, 2)].slice(0, 5);
-  
-  // Check if current user is admin
-  const currentUser = UserManager.getCurrentUser();
-  const isAdmin = currentUser?.name.toLowerCase() === 'admin';
-
-  // Trigger refresh when data changes
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setRefreshKey(prev => prev + 1);
-    }, 500); // Small delay to ensure database operations complete
-    
-    return () => clearTimeout(timer);
-  }, [articles.length, processedPDFs.length, bookmarkedArticles.length, bookmarkedPDFs.length]);
+  const recentItems = articles.slice(0, 5);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       <div className="px-1">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-6">{t.title}</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Dashboard</h2>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        <div className={`rounded-lg p-4 sm:p-6 border ${
-          themeMode === 'newspaper'
-            ? 'bg-[#f9f3e8] border-[#8b7355]'
-            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-        }`}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className={`rounded-xl p-5 border ${cardBg}`}>
           <div className="flex items-center justify-between">
             <div>
-              <p className={`text-xs sm:text-sm ${
-                themeMode === 'newspaper' ? 'text-[#5a4a3a]' : 'text-gray-600 dark:text-gray-400'
-              }`}>{t.totalArticles}</p>
-              <p className={`text-2xl sm:text-3xl font-bold mt-1 ${
-                themeMode === 'newspaper' ? 'text-[#2c1810]' : 'text-gray-900 dark:text-white'
-              }`}>{articles.length}</p>
+              <p className={`text-xs ${textMuted}`}>Total Articles</p>
+              <p className="text-2xl font-bold mt-1">{articles.length}</p>
             </div>
-            <div className={`p-2 sm:p-3 rounded-lg ${
-              themeMode === 'newspaper' ? 'bg-[#c9b896]' : 'bg-blue-100 dark:bg-blue-900/20'
-            }`}>
-              <TrendingUp className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                themeMode === 'newspaper' ? 'text-[#3d2817]' : 'text-blue-600 dark:text-blue-400'
-              }`} />
+            <div className="p-2 rounded-lg bg-gray-700/30">
+              <TrendingUp className="h-5 w-5 text-blue-400" />
             </div>
           </div>
         </div>
-
-        <div className={`rounded-lg p-4 sm:p-6 border ${
-          themeMode === 'newspaper'
-            ? 'bg-[#f9f3e8] border-[#8b7355]'
-            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-        }`}>
+        <div className={`rounded-xl p-5 border ${cardBg}`}>
           <div className="flex items-center justify-between">
             <div>
-              <p className={`text-xs sm:text-sm ${
-                themeMode === 'newspaper' ? 'text-[#5a4a3a]' : 'text-gray-600 dark:text-gray-400'
-              }`}>{t.totalPDFs}</p>
-              <p className={`text-2xl sm:text-3xl font-bold mt-1 ${
-                themeMode === 'newspaper' ? 'text-[#2c1810]' : 'text-gray-900 dark:text-white'
-              }`}>{processedPDFs.length}</p>
+              <p className={`text-xs ${textMuted}`}>Bookmarks</p>
+              <p className="text-2xl font-bold mt-1">{bookmarkedArticles.length + bookmarkedPDFs.length}</p>
             </div>
-            <div className={`p-2 sm:p-3 rounded-lg ${
-              themeMode === 'newspaper' ? 'bg-[#c9b896]' : 'bg-purple-100 dark:bg-purple-900/20'
-            }`}>
-              <FileText className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                themeMode === 'newspaper' ? 'text-[#3d2817]' : 'text-purple-600 dark:text-purple-400'
-              }`} />
+            <div className="p-2 rounded-lg bg-green-700/20">
+              <BookMarked className="h-5 w-5 text-green-400" />
             </div>
           </div>
         </div>
-
-        <div className={`rounded-lg p-4 sm:p-6 border ${
-          themeMode === 'newspaper'
-            ? 'bg-[#f9f3e8] border-[#8b7355]'
-            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-        }`}>
+        <div className={`rounded-xl p-5 border ${cardBg}`}>
           <div className="flex items-center justify-between">
             <div>
-              <p className={`text-xs sm:text-sm ${
-                themeMode === 'newspaper' ? 'text-[#5a4a3a]' : 'text-gray-600 dark:text-gray-400'
-              }`}>{t.bookmarks}</p>
-              <p className={`text-2xl sm:text-3xl font-bold mt-1 ${
-                themeMode === 'newspaper' ? 'text-[#2c1810]' : 'text-gray-900 dark:text-white'
-              }`}>{bookmarkedArticles.length + bookmarkedPDFs.length}</p>
+              <p className={`text-xs ${textMuted}`}>PDFs</p>
+              <p className="text-2xl font-bold mt-1">{processedPDFs.length}</p>
             </div>
-            <div className={`p-2 sm:p-3 rounded-lg ${
-              themeMode === 'newspaper' ? 'bg-[#c9b896]' : 'bg-green-100 dark:bg-green-900/20'
-            }`}>
-              <BookMarked className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                themeMode === 'newspaper' ? 'text-[#3d2817]' : 'text-green-600 dark:text-green-400'
-              }`} />
+            <div className="p-2 rounded-lg bg-purple-700/20">
+              <FileText className="h-5 w-5 text-purple-400" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bookmarked Articles */}
-      <div className={`rounded-lg p-4 sm:p-6 border ${
-        themeMode === 'newspaper'
-          ? 'bg-[#f9f3e8] border-[#8b7355]'
-          : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-      }`}>
-        <h3 className={`text-base sm:text-lg font-semibold mb-3 sm:mb-4 ${
-          themeMode === 'newspaper' ? 'text-[#2c1810]' : 'text-gray-900 dark:text-white'
-        }`}>{t.bookmarked}</h3>
-        {bookmarkedArticles.length === 0 && bookmarkedPDFs.length === 0 ? (
-          <p className={`text-center py-8 ${
-            themeMode === 'newspaper' ? 'text-[#5a4a3a]' : 'text-gray-500 dark:text-gray-400'
-          }`}>{t.noBookmarks}</p>
+      <div className={`rounded-xl p-5 border ${cardBg}`}>
+        <h3 className="font-semibold mb-4 text-gray-900 dark:text-white">Recent Articles</h3>
+        {recentItems.length === 0 ? (
+          <p className={`text-center py-8 ${textMuted}`}>No articles yet. Fetch some news to get started.</p>
         ) : (
           <div className="space-y-3">
-            {bookmarkedArticles.slice(0, 3).map(article => (
-              <NewsCard
-                key={article.id}
-                article={article}
-                language={language}
-                onToggleBookmark={onToggleBookmark}
-                onViewAnalysis={onViewAnalysis}
-                compact
-                themeMode={themeMode}
-              />
-            ))}
-            {bookmarkedPDFs.slice(0, 2).map(pdf => (
-              <div
-                key={pdf.id}
-                className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
-                onClick={() => onViewAnalysis(pdf)}
-              >
-                <FileText className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-1" />
+            {recentItems.map(article => (
+              <div key={article.id} className="flex items-start gap-3 p-3 rounded-lg border border-transparent hover:border-gray-700/50 transition-colors cursor-pointer" onClick={() => onViewAnalysis(article)}>
+                <span className="text-gray-500 mt-0.5">•</span>
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-gray-900 dark:text-white truncate">{pdf.name}</h4>
-                  <div className="flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {pdf.uploadDate.toLocaleDateString()}
-                    </span>
-                    {pdf.pageCount && <span>{pdf.pageCount} pages</span>}
+                  <h4 className={`font-medium ${textMain} truncate`}>{article.title}</h4>
+                  <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                    <span>{typeof article.source === 'string' ? article.source : article.source?.name || 'Unknown'}</span>
+                    <span>•</span>
+                    <span>{article.date.toLocaleDateString()}</span>
                   </div>
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTogglePDFBookmark(pdf.id);
-                  }}
-                  className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >
-                  <BookMarked className={`h-4 w-4 ${
-                    pdf.bookmarked ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'
-                  }`} />
+                <button onClick={(e) => { e.stopPropagation(); onToggleBookmark(article.id); }} className="p-1.5 rounded hover:bg-gray-700/30 text-gray-400">
+                  <BookMarked className={`h-4 w-4 ${article.bookmarked ? 'text-yellow-400 fill-yellow-400' : ''}`} />
                 </button>
               </div>
             ))}
           </div>
         )}
       </div>
-
-      {/* Recent Activity */}
-      <div className={`rounded-lg p-4 sm:p-6 border ${
-        themeMode === 'newspaper'
-          ? 'bg-[#f9f3e8] border-[#8b7355]'
-          : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-      }`}>
-        <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">{t.recent}</h3>
-        {recentItems.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t.noRecent}</p>
-        ) : (
-          <div className="space-y-3">
-            {recentItems.map((item) => {
-              if ('source' in item) {
-                // It's a NewsArticle
-                return (
-                  <NewsCard
-                    key={item.id}
-                    article={item}
-                    language={language}
-                    onToggleBookmark={onToggleBookmark}
-                    onViewAnalysis={onViewAnalysis}
-                    compact
-                    themeMode={themeMode}
-                  />
-                );
-              } else {
-                // It's a ProcessedPDF
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
-                    onClick={() => onViewAnalysis(item)}
-                  >
-                    <FileText className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-1" />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-gray-900 dark:text-white truncate">{item.name}</h4>
-                      <div className="flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {item.uploadDate.toLocaleDateString()}
-                        </span>
-                        {item.pageCount && <span>{item.pageCount} pages</span>}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-            })}
-          </div>
-        )}
-      </div>
-
-
-      {/* Admin-only Database Viewer */}
-      {isAdmin && (
-        <DatabaseViewer 
-          language={language}
-          themeMode={themeMode}
-        />
-      )}
     </div>
   );
 }

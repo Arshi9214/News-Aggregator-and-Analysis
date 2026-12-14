@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+﻿/// <reference types="vite/client" />
 import { ArticleAnalysis, AnalysisDepth, Language, Topic } from '../App';
 
 const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY || 'YOUR_OPENAI_API_KEY_HERE';
@@ -22,11 +22,11 @@ interface AnalysisPrompt {
 export async function analyzeContentWithAI(prompt: AnalysisPrompt): Promise<ArticleAnalysis> {
   const depth = prompt.depth || 'advanced';
   console.log('🔍 Starting AI analysis...', { depth, language: prompt.language, contentLength: prompt.content.length });
-  
+
   const analysisLanguage = prompt.language;
   const systemPrompt = createSystemPrompt(depth, prompt.context);
   const userPrompt = createUserPrompt(prompt.content, analysisLanguage);
-  
+
   // Try Groq first with key rotation
   for (let attempt = 0; attempt < GROQ_API_KEYS.length; attempt++) {
     const groqKey = GROQ_API_KEYS[currentGroqKeyIndex];
@@ -49,15 +49,14 @@ export async function analyzeContentWithAI(prompt: AnalysisPrompt): Promise<Arti
             max_tokens: depth === 'advanced' ? 2000 : 1000
           })
         });
-        
+
         if (response.status === 429) {
           console.warn(`⚠️ Groq key ${currentGroqKeyIndex + 1} rate limited, rotating...`);
           currentGroqKeyIndex = (currentGroqKeyIndex + 1) % GROQ_API_KEYS.length;
-          // Wait longer before trying next key to avoid burning through all keys
           await new Promise(resolve => setTimeout(resolve, 5000));
           continue;
         }
-        
+
         if (response.ok) {
           const data = await response.json();
           const content = data.choices?.[0]?.message?.content;
@@ -77,17 +76,15 @@ export async function analyzeContentWithAI(prompt: AnalysisPrompt): Promise<Arti
       } catch (error) {
         console.warn(`❌ Groq attempt ${attempt + 1} failed:`, error);
         currentGroqKeyIndex = (currentGroqKeyIndex + 1) % GROQ_API_KEYS.length;
-        // Wait before trying next key
         if (attempt < GROQ_API_KEYS.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 3000));
         }
       }
     } else {
-      // Skip invalid keys
       currentGroqKeyIndex = (currentGroqKeyIndex + 1) % GROQ_API_KEYS.length;
     }
   }
-  
+
   // Fallback to OpenAI
   if (OPENAI_API_KEY !== 'YOUR_OPENAI_API_KEY_HERE') {
     try {
@@ -109,7 +106,7 @@ export async function analyzeContentWithAI(prompt: AnalysisPrompt): Promise<Arti
           response_format: { type: 'json_object' }
         })
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         console.log('✅ OpenAI API response received, parsing...');
@@ -121,13 +118,13 @@ export async function analyzeContentWithAI(prompt: AnalysisPrompt): Promise<Arti
         console.warn('⚠️ Failed to parse OpenAI response');
       } else {
         const errorData = await response.json().catch(() => ({}));
-        console.warn('❌ OpenAI API error:', response.status, errorData);
+        console.warn(`❌ OpenAI API error:`, response.status, errorData);
       }
     } catch (error) {
       console.warn('❌ OpenAI failed:', error);
     }
   }
-  
+
   // Final fallback to rule-based
   console.log('📊 Using rule-based analysis fallback...');
   const result = analyzeContentRuleBased(prompt);
@@ -148,8 +145,8 @@ STRICT OUTPUT RULES — NEVER BREAK THESE:
 7. If content is in Tamil/Hindi/any Indian language, read it fully before analyzing
 
 ${depth === 'advanced' ? `JSON structure:
-{"summary":"2-3 sentences","keyTakeaways":["...x4"],"examRelevance":"...","importantFacts":["...x3"],"potentialQuestions":["...x2"],"policyImplications":["...x2"],"relatedTopics":["..."],"sentiment":"positive|neutral|negative"}` 
-: 
+{"summary":"2-3 sentences","keyTakeaways":["...x4"],"examRelevance":"...","importantFacts":["...x3"],"potentialQuestions":["...x2"],"policyImplications":["...x2"],"relatedTopics":["..."],"sentiment":"positive|neutral|negative"}`
+:
 `JSON structure:
 {"summary":"2-3 sentences","keyTakeaways":["...x3"],"examRelevance":"...","importantFacts":["...x2"],"potentialQuestions":["...x2"],"relatedTopics":["..."],"sentiment":"positive|neutral|negative"}`}`;
 }
@@ -185,8 +182,7 @@ function parseAIResponse(response: string): ArticleAnalysis | null {
   try {
     console.log('📝 Parsing AI response, length:', response.length);
     let jsonStr = response.trim();
-    
-    // Decode HTML entities FIRST
+
     jsonStr = jsonStr
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'")
@@ -194,38 +190,29 @@ function parseAIResponse(response: string): ArticleAnalysis | null {
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&#x27;/g, "'");
-    
-    // Remove markdown code blocks
+
     const codeBlockMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (codeBlockMatch) {
       jsonStr = codeBlockMatch[1].trim();
       console.log('📝 Removed markdown code blocks');
     }
-    
-    // Extract JSON object - try multiple patterns
+
     let jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      // Try to find incomplete JSON and complete it
       const incompleteMatch = jsonStr.match(/\{[\s\S]*/);
       if (incompleteMatch) {
         let incomplete = incompleteMatch[0];
-        
-        // Fix unterminated strings by adding closing quote
         const lastQuote = incomplete.lastIndexOf('"');
         const afterLastQuote = incomplete.substring(lastQuote + 1);
         if (lastQuote > 0 && !afterLastQuote.includes('"') && afterLastQuote.trim()) {
           incomplete = incomplete.substring(0, lastQuote + 1) + '"';
         }
-        
-        // Count and close open arrays
         const openBrackets = (incomplete.match(/\[/g) || []).length;
         const closeBrackets = (incomplete.match(/\]/g) || []).length;
         const missingBrackets = openBrackets - closeBrackets;
         if (missingBrackets > 0) {
           incomplete += ']'.repeat(missingBrackets);
         }
-        
-        // Count and close open braces
         const openBraces = (incomplete.match(/\{/g) || []).length;
         const closeBraces = (incomplete.match(/\}/g) || []).length;
         const missingBraces = openBraces - closeBraces;
@@ -240,27 +227,27 @@ function parseAIResponse(response: string): ArticleAnalysis | null {
       console.log('Full response:', jsonStr);
       return null;
     }
-    
+
     const parsed = JSON.parse(jsonMatch[0]);
     console.log('✅ JSON parsed successfully, keys:', Object.keys(parsed));
-    
+
     if (!parsed.summary && !parsed.keyTakeaways) {
       console.error('❌ Missing required fields in JSON response');
       return null;
     }
-    
+
     const hasContent = (
       (parsed.summary && parsed.summary.trim().length > 0) ||
       (Array.isArray(parsed.keyTakeaways) && parsed.keyTakeaways.length > 0) ||
       (Array.isArray(parsed.importantFacts) && parsed.importantFacts.length > 0) ||
       (Array.isArray(parsed.potentialQuestions) && parsed.potentialQuestions.length > 0)
     );
-    
+
     if (!hasContent) {
       console.error('❌ AI returned empty analysis - content may be unreadable');
       return null;
     }
-    
+
     return {
       summary: String(parsed.summary || '').trim(),
       keyTakeaways: Array.isArray(parsed.keyTakeaways) ? parsed.keyTakeaways.map(String) : [],
@@ -280,7 +267,7 @@ function parseAIResponse(response: string): ArticleAnalysis | null {
 
 function analyzeContentRuleBased(prompt: AnalysisPrompt): ArticleAnalysis {
   const { content, depth } = prompt;
-  
+
   const numbers = content.match(/\d+(?:\.\d+)?%?/g) || [];
   const hasData = numbers.length > 0;
   const dates = content.match(/\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4}/g) || [];
@@ -289,7 +276,7 @@ function analyzeContentRuleBased(prompt: AnalysisPrompt): ArticleAnalysis {
   const sentiment = detectSentiment(content);
   const topics = detectTopics(keywordCounts);
   const isAdvanced = depth === 'advanced';
-  
+
   const analysis: ArticleAnalysis = {
     summary: generateSummary(content, isAdvanced),
     keyTakeaways: isAdvanced
@@ -302,14 +289,14 @@ function analyzeContentRuleBased(prompt: AnalysisPrompt): ArticleAnalysis {
     sentiment,
     policyImplications: isAdvanced ? generatePolicyImplications(topics) : undefined
   };
-  
+
   return analysis;
 }
 
 function countKeywords(words: string[]): Record<string, number> {
   const keywords: Record<string, number> = {};
-  const importantWords = words.filter(word => 
-    word.length > 4 && 
+  const importantWords = words.filter(word =>
+    word.length > 4 &&
     !['about', 'which', 'there', 'their', 'these', 'those', 'would', 'could', 'should'].includes(word)
   );
   importantWords.forEach(word => {
@@ -424,7 +411,7 @@ function generateFacts(content: string, numbers: string[], dates: string[], isAd
     facts.push(`Important dates: ${dates.slice(0, isAdvanced ? 3 : 2).join(', ')}`);
   }
   const sentences = content.match(/[^.!?]+[.!?]+/g) || [];
-  const factualSentences = sentences.filter(s => 
+  const factualSentences = sentences.filter(s =>
     /\d+/.test(s) || /announced|launched|implemented|established/i.test(s)
   );
   facts.push(...factualSentences.slice(0, isAdvanced ? 4 : 2));

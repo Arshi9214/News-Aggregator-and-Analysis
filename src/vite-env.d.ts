@@ -1,13 +1,13 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_WORLD_NEWS_API_KEY?: string;
-  readonly VITE_NEWSDATA_API_KEY?: string;
-  readonly VITE_GNEWS_API_KEY?: string;
+  readonly VITE_API_URL?: string;
+  readonly VITE_SITE_URL?: string;
   readonly VITE_GROQ_API_KEY?: string;
   readonly VITE_GROQ_API_KEY_2?: string;
   readonly VITE_GROQ_API_KEY_3?: string;
   readonly VITE_OPENAI_API_KEY?: string;
+  readonly VITE_RSS_PROXY?: string;
 }
 
 interface ImportMeta {
