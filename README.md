@@ -149,12 +149,6 @@ Contributions are welcome! Please follow these steps:
 
 ---
 
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
 ## 👨‍💻 Author
 
 **Arshi**
@@ -187,4 +181,9 @@ If you encounter any issues or have questions:
 
 Made with ❤️ by Arshi
 
+<<<<<<< HEAD
+=======
+[🌐 Visit Live Project](https://news-aggregator-and-analysis.vercel.app)
+
+>>>>>>> 0d75775981a2f73ad3fc20d68753f961eac6087b
 </div>
